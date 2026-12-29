@@ -44,11 +44,11 @@ def doona_archive(source=None, *, member_type=tarfile.REGTYPE, copies=1):
     return gzip.compress(output.getvalue(), mtime=0)
 
 
-def core_payloads(source_tag=SOURCE):
+def core_payloads(source_tag, arches):
     payloads = {}
     makefile = f"CORE_COMMIT:={CORE_COMMIT}\nHONK_SOURCE_TAG?={source_tag}\n"
     stage = f"PKG_SOURCE_URL:={REPO}/releases/download/{source_tag}/\n"
-    for arch in ("x86_64", "aarch64", "armv7"):
+    for arch in arches:
         name = f"honk-core-{CORE_COMMIT}-{arch}.tar.gz"
         payloads[name] = arch.encode()
         digest = hashlib.sha256(payloads[name]).hexdigest()
@@ -60,8 +60,8 @@ def core_payloads(source_tag=SOURCE):
     return payloads, makefile
 
 
-def fixture(source_tag=SOURCE):
-    payloads, core_make = core_payloads(source_tag)
+def fixture(source_tag=SOURCE, *, arches=("x86_64", "aarch64")):
+    payloads, core_make = core_payloads(source_tag, arches)
     source_url = f"{REPO}/releases/download/{source_tag}"
     payloads[DOONA_ARCHIVE] = doona_archive()
     digest = hashlib.sha256(payloads[DOONA_ARCHIVE]).hexdigest()

@@ -52,12 +52,12 @@ def validate_core(bundle, makefile, pins):
     url = f"{REPOSITORY}/releases/download/{bundle['tag']}"
     require(stage["PKG_SOURCE_URL"].rstrip("/") == url, "Core source URL mismatch")
     require(makefile["CORE_COMMIT"] == pins["CORE_COMMIT"], "Core Makefile pin mismatch")
-    for arch in ("X86_64", "AARCH64", "ARMV7"):
-        name = f"honk-core-{pins['CORE_COMMIT']}-{arch.lower()}.tar.gz"
-        require(stage[f"HONK_ASSET_{arch}"] == name, f"Core archive mismatch: {arch}")
-        digest = SOURCE.asset(bundle["source"], name)["digest"].removeprefix("sha256:")
-        require(stage[f"HONK_HASH_{arch}"] == makefile[f"HONK_HASH_{arch}"] == digest,
-                f"Core archive SHA256 mismatch: {arch}")
+    # 中文：MT3600BE 只使用 AArch64，其他架构是否发布不影响本机。
+    name = f"honk-core-{pins['CORE_COMMIT']}-aarch64.tar.gz"
+    require(stage.get("HONK_ASSET_AARCH64") == name, "Missing or mismatched core archive: AARCH64")
+    digest = SOURCE.asset(bundle["source"], name)["digest"].removeprefix("sha256:")
+    require(stage.get("HONK_HASH_AARCH64") == makefile.get("HONK_HASH_AARCH64") == digest,
+            "Missing or mismatched core SHA256: AARCH64")
     provenance = json.loads(bundle["files"]["honk/generated-provenance.json"])["core"]
     require(provenance["commit"] == pins["CORE_COMMIT"], "Core provenance commit mismatch")
     require(provenance["repository"] == pins["CORE_REPOSITORY"], "Core provenance repository mismatch")
@@ -96,8 +96,7 @@ def validate_doona_provenance(payload, pins):
 
 
 def read_makefiles(repo):
-    core_keys = ("CORE_COMMIT", "HONK_SOURCE_TAG", "HONK_HASH_X86_64",
-                 "HONK_HASH_AARCH64", "HONK_HASH_ARMV7")
+    core_keys = ("CORE_COMMIT", "HONK_SOURCE_TAG", "HONK_HASH_AARCH64")
     doona_keys = ("HONK_SOURCE_TAG", "PKG_SOURCE", "PKG_HASH")
     core = read_assignments(repo / "honk/Makefile", core_keys)
     doona = read_assignments(repo / "luci-app-honk/Makefile", doona_keys)

@@ -238,7 +238,8 @@ Honk + Doona 每次编译跟随打包仓库最新 `main`，保持该提交指定
 
 `Scripts/Honk.sh` 拉取主线并记录提交，`Scripts/honk_source.py` 核验源码及配套素材后再复制到构建树。
 两个 Makefile 必须引用同一 `source-*` 批次；该素材批次可标为预发布，但不能是未发布草稿。
-核心归档名、来源提交、标准通道与 SHA256 要与 pins、Makefile、生成文件和 GitHub 资产摘要一致。
+只要求 MT3600BE 使用的 AArch64 核心归档，不依赖 ARMv7 或 x86_64 是否发布。
+归档名、来源提交、标准通道与 SHA256 要与 pins、Makefile、生成文件和 GitHub 资产摘要一致。
 Doona 还会下载归档并只读检查 `doona/SOURCE`，核对前端仓库、提交、版本及构建补丁哈希，不执行归档内容。
 OpenWrt 下载实际核心和前端时再次验证 SHA256；旧 vendor 生成文件仅在全部核验通过后替换。
 上游若尚未上传当前提交引用的素材、网络请求失败或校验不一致，构建明确报错，不退回旧提交、旧正式版、`staging` 或 `SKIP`。

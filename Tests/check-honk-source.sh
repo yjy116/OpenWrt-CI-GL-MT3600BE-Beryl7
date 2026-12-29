@@ -95,9 +95,14 @@ if [[ -n "${HONK_SOURCE_DIR:-}" ]]; then
   sync_honk_main https://github.com/kenzok8/openwrt-honk.git main "${HONK_SOURCE_DIR}"
   grep -Fq 'honk.zh-cn.lmo' "${HONK_SOURCE_DIR}/luci-app-honk/Makefile"
   grep -Fq "option enabled '0'" "${HONK_SOURCE_DIR}/honk/files/honk.config"
-  grep -Fq "option boot_enabled '0'" "${HONK_SOURCE_DIR}/honk/files/honk.config"
+  # 中文：上游 90-honk 可启用启动链接；固件在其后由 99-proxy-backends-disabled 关闭自启。
+  defaults="${project_root}/files/etc/uci-defaults/99-proxy-backends-disabled"
+  grep -Fq 'uci set honk.main.boot_enabled=0' "${defaults}"
+  require_line 'disable_proxy_backend honk honk.main' "${defaults}"
+  grep -Fq '[ "$enabled" -eq 1 ] || return 0' "${HONK_SOURCE_DIR}/honk/files/honk.init"
   grep -Fq 'for process in dae daed clashoo mihomo sing-box' "${HONK_SOURCE_DIR}/honk/files/control.sh"
-  grep -Fq 'check_conflicts && check_port' "${HONK_SOURCE_DIR}/honk/files/control.sh"
+  grep -Fq 'check_conflicts && check_runtime_ports' "${HONK_SOURCE_DIR}/honk/files/control.sh"
+  grep -Fq 'check_port "$runtime_port" ||' "${HONK_SOURCE_DIR}/honk/files/control.sh"
 fi
 
 echo 'Honk/Doona package selection and integrated Chinese translation checks passed.'

@@ -24,10 +24,13 @@ from release_common import request_for
 
 class HonkMainTests(unittest.TestCase):
     def setUp(self):
-        self.data = fixtures.fixture()
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name)
+        self.install_fixture()
+
+    def install_fixture(self, **options):
+        self.data = fixtures.fixture(**options)
         for name, content in self.data["files"].items():
             target = self.repo / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -58,12 +61,24 @@ class HonkMainTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "commit mismatch"):
             self.prepare(commit="d" * 40, fetch=lambda _: self.fail("Unexpected download"))
 
+    def test_only_target_architecture_is_required(self):
+        self.install_fixture(arches=("aarch64",))
+        self.assertIn(fixtures.CORE_COMMIT, self.prepare())
+
+    def test_other_archives_cannot_replace_aarch64(self):
+        self.install_fixture(arches=("x86_64", "armv7"))
+        with self.assertRaisesRegex(ValueError, "AARCH64"):
+            self.prepare()
+
+    def test_aarch64_hash_mismatch_is_rejected(self):
+        self.change_file("honk/Makefile", hashlib.sha256(b"aarch64").hexdigest(), "0" * 64)
+        with self.assertRaisesRegex(ValueError, "SHA256.*AARCH64"):
+            self.prepare()
+
     def test_source_tags_follow_upstream_safe_character_contract(self):
         for tag in ("source-42975766273-r2", "source-main.2026_11-12"):
             with self.subTest(tag=tag):
-                self.data = fixtures.fixture(source_tag=tag)
-                for name, content in self.data["files"].items():
-                    (self.repo / name).write_text(content, encoding="utf-8")
+                self.install_fixture(source_tag=tag)
                 self.assertIn(tag, self.prepare())
 
     def test_non_source_or_unsafe_tag_is_rejected_before_download(self):
@@ -125,11 +140,13 @@ class HonkMainTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA256"):
             self.prepare()
 
-    def test_unverified_release_asset_is_rejected(self):
+    def test_unverified_aarch64_release_asset_is_rejected(self):
+        target = f"honk-core-{fixtures.CORE_COMMIT}-aarch64.tar.gz"
         for field, value in (("digest", None), ("browser_download_url", "https://example.org/file")):
             with self.subTest(field=field):
                 self.data = fixtures.fixture()
-                self.data["source"]["assets"][0][field] = value
+                asset = next(item for item in self.data["source"]["assets"] if item["name"] == target)
+                asset[field] = value
                 self.data["urls"][f"{fixtures.API}/releases/tags/{fixtures.SOURCE}"] = fixtures.encoded(self.data["source"])
                 with self.assertRaises(ValueError):
                     self.prepare()
